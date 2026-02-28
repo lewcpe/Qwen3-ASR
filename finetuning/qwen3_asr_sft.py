@@ -257,12 +257,16 @@ def main():
     patch_outer_forward(model)
     model.generation_config = GenerationConfig.from_model_config(model.config)
 
+    train_files = [f.strip() for f in args_cli.train_file.split(",") if f.strip()]
+    eval_files = [f.strip() for f in args_cli.eval_file.split(",") if f.strip()] if args_cli.eval_file else []
+
+    data_files = {"train": train_files}
+    if eval_files:
+        data_files["validation"] = eval_files
+
     raw_ds = load_dataset(
         "json",
-        data_files={
-            "train": args_cli.train_file,
-            **({"validation": args_cli.eval_file} if args_cli.eval_file else {}),
-        },
+        data_files=data_files,
     )
     ds = raw_ds.map(make_preprocess_fn_prefix_only(processor), num_proc=1)
 
